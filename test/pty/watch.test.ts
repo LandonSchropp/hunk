@@ -69,4 +69,53 @@ describe("PTY watch mode", () => {
       session.close();
     }
   });
+
+  test("a watch refresh that drops an open draft returns the keyboard to the review", async () => {
+    const fixture = harness.createWatchFilePair();
+    writeFileSync(
+      fixture.before,
+      "export const draftedValue = 'before';\nexport const watchedValue = 'before';\n",
+    );
+    writeFileSync(
+      fixture.after,
+      "export const draftedValue = 'after';\nexport const watchedValue = 'initial change';\n",
+    );
+    const session = await harness.launchHunk({
+      args: ["diff", "--files", fixture.before, fixture.after, "--watch", "--mode", "unified"],
+      cwd: fixture.dir,
+      cols: 120,
+      rows: 20,
+    });
+
+    try {
+      await session.waitForText(/watchedValue = 'initial change'/, {
+        timeout: 15_000,
+      });
+      await harness.pressAndWaitForText(session, "c", /Draft note/, {
+        timeout: 5_000,
+      });
+      await session.type("Typed before refresh");
+      await session.waitForText(/Typed before refresh/, { timeout: 5_000 });
+
+      const replacement = join(dirname(fixture.after), "after-replacement.ts");
+      writeFileSync(
+        replacement,
+        "export const draftedValue = 'after';\nexport const watchedValue = 'refreshed';\n",
+      );
+      renameSync(replacement, fixture.after);
+
+      const refreshed = await session.waitForText(/watchedValue = 'refreshed'/, {
+        timeout: 5_000,
+      });
+      expect(refreshed).not.toContain("Draft note");
+
+      await harness.pressAndWaitForText(session, "c", /Draft note/, {
+        timeout: 5_000,
+      });
+      await session.type("Typed after refresh");
+      await session.waitForText(/Typed after refresh/, { timeout: 5_000 });
+    } finally {
+      session.close();
+    }
+  });
 });

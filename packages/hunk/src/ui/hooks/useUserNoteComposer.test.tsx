@@ -388,6 +388,31 @@ describe("useUserNoteComposer", () => {
     }
   });
 
+  test("blurs the draft when it disappears without a save or cancel", async () => {
+    let blurCount = 0;
+    const options = baseOptions({
+      draftNote,
+      focus: {
+        draft: () => {},
+        review: () => {},
+        blurDraft: () => {
+          blurCount += 1;
+        },
+      },
+    });
+    const harness = await renderComposer(options);
+
+    try {
+      expect(blurCount).toBe(0);
+
+      await act(async () => harness.replaceOptions({ ...options, draftNote: null }));
+
+      expect(blurCount).toBe(1);
+    } finally {
+      await act(async () => harness.setup.renderer.destroy());
+    }
+  });
+
   test("publishes one created event with the prior draft file id and saved identity", async () => {
     const events: Array<{ event: string; payload: unknown }> = [];
     let saveCount = 0;
