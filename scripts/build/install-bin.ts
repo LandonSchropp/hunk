@@ -39,6 +39,9 @@ if (build.exitCode !== 0) {
 }
 
 mkdirSync(installDir, { recursive: true });
+// Replace the file rather than overwrite it: rewriting a signed macOS binary in place invalidates
+// its signature, and the kernel kills the next launch.
+rmSync(installPath, { force: true });
 copyFileSync(binaryPath, installPath);
 if (!isWindows) {
   chmodSync(installPath, 0o755);
