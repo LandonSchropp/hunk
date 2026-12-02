@@ -29,11 +29,24 @@ describe("compileCommand", () => {
       "build",
       "--compile",
       "--no-compile-autoload-bunfig",
+      "--root=/src",
       path.join("/src", "main.tsx"),
       path.join("/src", "highlightWorkerEntry.ts"),
       "--outfile",
       "/dist/hunk",
     ]);
+  });
+
+  test("roots the bundle at the source root even when embedded files live elsewhere", () => {
+    // An embedded file outside the source root would otherwise move the bundle root up, leaving
+    // `highlightWorkerEntry.js` where `highlightWorkerClient.ts` can't find it.
+    const command = compileCommand({
+      ...base,
+      target: null,
+      embeddedFiles: ["/repo/.bun-tmp/web/hunk-web-assets.bin"],
+    });
+
+    expect(command).toContain("--root=/src");
   });
 
   test("passes the compile target ahead of the entrypoints", () => {

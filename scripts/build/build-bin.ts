@@ -110,6 +110,9 @@ export function compileCommand({
     "build",
     "--compile",
     "--no-compile-autoload-bunfig",
+    // Embedded files outside the source root would otherwise move the bundle root up, and the
+    // highlight worker would land where `highlightWorkerClient.ts` can't resolve it.
+    `--root=${sourceRoot}`,
     ...(target ? [`--target=${target}`] : []),
     ...(runtimeExecutable ? [`--compile-executable-path=${runtimeExecutable}`] : []),
     ...COMPILE_ENTRYPOINTS.map((entrypoint) => path.join(sourceRoot, entrypoint)),
