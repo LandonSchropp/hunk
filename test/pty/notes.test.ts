@@ -610,6 +610,98 @@ describe("PTY notes", () => {
     }
   });
 
+  test("deleting a root note returns the current line to the row it annotated", async () => {
+    const fixture = harness.createSpreadHunkFilePair();
+    const session = await harness.launchHunk({
+      args: ["diff", "--files", fixture.before, fixture.after, "--mode", "unified"],
+      cols: 120,
+      rows: 40,
+    });
+
+    try {
+      await session.waitForText(/View\s+Navigate\s+Agent\s+Help/, {
+        timeout: 15_000,
+      });
+
+      await session.waitIdle({ timeout: 500 });
+      await pressKeyRepeat(session, "down", 13);
+      await harness.pressAndWaitForText(session, "c", /Draft note - before\.ts -> after\.ts R27/, {
+        timeout: 5_000,
+      });
+      await session.type("Root on R27.");
+      await harness.pressAndWaitForSnapshot(
+        session,
+        ["ctrl", "s"],
+        (text) => text.includes("● Your note") && text.includes("Root on R27."),
+        5_000,
+      );
+
+      await session.type("D");
+      await harness.waitForSnapshot(session, (text) => !text.includes("Root on R27."), 5_000);
+
+      await harness.pressAndWaitForText(session, "c", /Draft note - before\.ts -> after\.ts R27/, {
+        timeout: 5_000,
+      });
+    } finally {
+      session.close();
+    }
+  });
+
+  test("deleting a reply selects its parent note", async () => {
+    const fixture = harness.createSpreadHunkFilePair();
+    const session = await harness.launchHunk({
+      args: ["diff", "--files", fixture.before, fixture.after, "--mode", "unified"],
+      cols: 120,
+      rows: 40,
+    });
+
+    try {
+      await session.waitForText(/View\s+Navigate\s+Agent\s+Help/, {
+        timeout: 15_000,
+      });
+
+      await session.waitIdle({ timeout: 500 });
+      await pressKeyRepeat(session, "down", 13);
+      await harness.pressAndWaitForText(session, "c", /Draft note - before\.ts -> after\.ts R27/, {
+        timeout: 5_000,
+      });
+      await session.type("Parent on R27.");
+      await harness.pressAndWaitForSnapshot(
+        session,
+        ["ctrl", "s"],
+        (text) => text.includes("● Your note") && text.includes("Parent on R27."),
+        5_000,
+      );
+
+      await harness.pressAndWaitForText(session, ["shift", "r"], /╭─ Reply -/, {
+        timeout: 5_000,
+      });
+      await session.type("Doomed reply.");
+      await harness.pressAndWaitForSnapshot(
+        session,
+        ["ctrl", "s"],
+        (text) => lineIndexOf(text, "Doomed reply.") - lineIndexOf(text, "● Your note") === 2,
+        5_000,
+      );
+
+      await session.type("D");
+      await harness.waitForSnapshot(
+        session,
+        (text) =>
+          !text.includes("Doomed reply.") &&
+          lineIndexOf(text, "Parent on R27.") - lineIndexOf(text, "● Your note") === 2,
+        5_000,
+      );
+
+      await session.press("j");
+      await harness.pressAndWaitForText(session, "c", /Draft note - before\.ts -> after\.ts R28/, {
+        timeout: 5_000,
+      });
+    } finally {
+      session.close();
+    }
+  });
+
   test("saved notes can be edited and replied to through clickable threaded actions", async () => {
     const fixture = harness.createLongWrapFilePair();
     const session = await harness.launchHunk({

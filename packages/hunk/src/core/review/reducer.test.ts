@@ -456,6 +456,98 @@ describe("notes", () => {
     expect(removed.liveNotes.map((entry) => entry.note.id)).toEqual(["live-2"]);
   });
 
+  test("moves the active note to the parent of a removed active reply", () => {
+    const state = reduceAll(
+      createTestReviewState(),
+      {
+        type: "notes/add-user",
+        note: createTestStoredNote({
+          id: "root",
+          fileKey: "alpha",
+          source: "user",
+        }),
+      },
+      {
+        type: "notes/add-live",
+        notes: [
+          createTestStoredNote({
+            id: "reply",
+            fileKey: "alpha",
+            parentId: "root",
+          }),
+        ],
+      },
+      {
+        type: "selection/select",
+        fileKey: "alpha",
+        hunkIndex: 0,
+        activeNoteId: "reply",
+      },
+    );
+
+    const removed = reduceReviewState(state, {
+      type: "notes/remove-live",
+      noteId: "reply",
+    });
+
+    expect(removed.activeNoteId).toBe("root");
+  });
+
+  test("clears the active note when the removed active note has no parent", () => {
+    const state = reduceAll(
+      createTestReviewState(),
+      {
+        type: "notes/add-user",
+        note: createTestStoredNote({
+          id: "root",
+          fileKey: "alpha",
+          source: "user",
+        }),
+      },
+      {
+        type: "selection/select",
+        fileKey: "alpha",
+        hunkIndex: 0,
+        activeNoteId: "root",
+      },
+    );
+
+    const removed = reduceReviewState(state, {
+      type: "notes/remove-user",
+      noteId: "root",
+    });
+
+    expect(removed.activeNoteId).toBeNull();
+  });
+
+  test("clears the active note when a removed active reply's parent is gone", () => {
+    const state = reduceAll(
+      createTestReviewState(),
+      {
+        type: "notes/add-user",
+        note: createTestStoredNote({
+          id: "orphan",
+          fileKey: "alpha",
+          source: "user",
+          parentId: "deleted-root",
+        }),
+      },
+      {
+        type: "selection/select",
+        fileKey: "alpha",
+        hunkIndex: 0,
+        activeNoteId: "orphan",
+      },
+    );
+
+    const removed = reduceReviewState(state, {
+      type: "notes/remove-user",
+      noteId: "orphan",
+    });
+
+    expect(removed.activeNoteId).toBeNull();
+  });
+
   test("ignores removal of an unknown note", () => {
     const state = createTestReviewState();
 

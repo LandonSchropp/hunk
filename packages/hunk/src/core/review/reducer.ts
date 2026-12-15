@@ -49,6 +49,23 @@ function withoutNote(notes: ReviewStoredNote[], noteId: string) {
   return next;
 }
 
+/**
+ * Pick the note that stays active after removing one note.
+ *
+ * Returns the parent of a removed active reply while that parent still exists, `null` for any
+ * other removed active note, and the current active note otherwise.
+ */
+function activeNoteIdAfterRemoval(state: ReviewState, removed: ReviewStoredNote | undefined) {
+  if (!removed || state.activeNoteId !== removed.note.id) {
+    return state.activeNoteId;
+  }
+  const parentId = removed.note.parentId;
+  const parentExists = [...state.liveNotes, ...state.userNotes].some(
+    (entry) => entry.note.id === parentId,
+  );
+  return parentExists && parentId ? parentId : null;
+}
+
 /** Preserve and re-resolve a draft only while its addressed content still exists. */
 function reconcileDraftNote(
   state: ReviewState,
@@ -242,7 +259,10 @@ export function reduceReviewState(state: ReviewState, action: ReviewAction): Rev
         : {
             ...state,
             liveNotes,
-            activeNoteId: state.activeNoteId === action.noteId ? null : state.activeNoteId,
+            activeNoteId: activeNoteIdAfterRemoval(
+              state,
+              state.liveNotes.find((entry) => entry.note.id === action.noteId),
+            ),
           };
     }
     case "notes/clear": {
@@ -273,7 +293,10 @@ export function reduceReviewState(state: ReviewState, action: ReviewAction): Rev
         : {
             ...state,
             userNotes,
-            activeNoteId: state.activeNoteId === action.noteId ? null : state.activeNoteId,
+            activeNoteId: activeNoteIdAfterRemoval(
+              state,
+              state.userNotes.find((entry) => entry.note.id === action.noteId),
+            ),
           };
     }
     case "draft/start":

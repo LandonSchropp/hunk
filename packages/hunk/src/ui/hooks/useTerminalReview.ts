@@ -1067,10 +1067,36 @@ export function useTerminalReview({
     [host, measureMarkup],
   );
 
+  /**
+   * Remove one note and keep the reviewer's place beside it.
+   *
+   * When removing the active note leaves no note active, this moves the current line to the stop
+   * rendered just above the removed card.
+   */
+  const removeNoteKeepingPlace = useCallback(
+    <Result>(noteId: string, remove: () => Result): Result => {
+      const removedStop = currentReviewVerticalStop();
+      const stopAbove =
+        removedStop?.kind === "note" && removedStop.noteId === noteId
+          ? findNextReviewVerticalStop(reviewVerticalStopsRef.current, removedStop, -1)
+          : null;
+
+      const result = remove();
+
+      if (stopAbove && !selectActiveStoredReviewNote(store.getSnapshot())) {
+        if (stopAbove.kind === "line") revealLineCursor(stopAbove.cursor);
+        else focusReviewNoteStop(stopAbove);
+      }
+      return result;
+    },
+    [currentReviewVerticalStop, focusReviewNoteStop, revealLineCursor, store],
+  );
+
   /** Remove one daemon-addressable comment, including human notes by stable `user:*` id. */
   const removeLiveComment = useCallback(
-    (commentId: string): RemovedCommentResult => host.removeLiveComment(commentId),
-    [host],
+    (commentId: string): RemovedCommentResult =>
+      removeNoteKeepingPlace(commentId, () => host.removeLiveComment(commentId)),
+    [host, removeNoteKeepingPlace],
   );
 
   /** Clear live comments, optionally including human notes, globally or for one file. */
@@ -1175,7 +1201,10 @@ export function useTerminalReview({
   }, [applyLineCursor, host]);
 
   /** Remove one in-memory user note by id. */
-  const removeUserNote = useCallback((noteId: string) => host.removeUserNote(noteId), [host]);
+  const removeUserNote = useCallback(
+    (noteId: string) => removeNoteKeepingPlace(noteId, () => host.removeUserNote(noteId)),
+    [host, removeNoteKeepingPlace],
+  );
 
   /** Format current inline notes for daemon snapshots without exposing UI-only objects. */
   const reviewNoteSummaries = useMemo<SessionReviewNoteSummary[]>(
