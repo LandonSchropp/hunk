@@ -22,6 +22,8 @@ const zeroWidthScalarRegex =
   /^[\p{Default_Ignorable_Code_Point}\p{Control}\p{Format}\p{Mark}\p{Surrogate}]$/u;
 const emojiModifierRegex = /^\p{Emoji_Modifier}$/u;
 const regionalIndicatorRegex = /^\p{Regional_Indicator}$/u;
+// OpenTUI paints a narrow base followed by Thai SARA AM or Lao AM in two cells.
+const trailingSpacingVowelRegex = /.[\u0e33\u0eb3]/u;
 
 /** Return whether one scalar prepends itself to the following grapheme cluster. */
 function isGraphemePrepend(codePoint: number) {
@@ -163,14 +165,15 @@ function measureCachedClusterWidth(cluster: string) {
     return cached;
   }
 
-  const width = stringWidth(cluster);
+  const width = Math.max(stringWidth(cluster), trailingSpacingVowelRegex.test(cluster) ? 2 : 0);
   cachedClusterWidths.set(cluster, width);
   return width;
 }
 
 /**
- * Measure one grapheme cluster in terminal cells, matching string-width on every input unless
- * halfwidth sound marks share the cell before them.
+ * Measure one grapheme cluster in terminal cells, matching string-width on every input except
+ * halfwidth sound marks that share the cell before them and clusters with a trailing Thai or
+ * Lao AM.
  *
  * A single-scalar cluster can never be an emoji sequence, and every single-scalar emoji is East
  * Asian Wide, so a zero-width check plus the EAW table reproduces string-width exactly.
