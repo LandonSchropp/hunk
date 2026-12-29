@@ -199,15 +199,9 @@ describe("DiffPane copy selection", () => {
       await flush(setup);
       await copyCommittedSelection(setup);
 
-      // The drag moved across rows, so release copies the rendered text and shows feedback.
       expect(copied.length).toBeGreaterThan(0);
       expect(copied.join("\n")).toContain("item");
-      const noticeFrame = await waitForFrame(
-        setup,
-        (text) => text.includes("Copied selection to clipboard"),
-        "copied-selection notice",
-      );
-      expect(noticeFrame).toContain("Copied selection to clipboard");
+      expect(setup.captureCharFrame()).not.toMatch(/Copied|Clipboard copy/);
     } finally {
       await act(async () => {
         setup.renderer.destroy();
@@ -991,11 +985,8 @@ describe("copy_on_select", () => {
       expect(copied).toHaveLength(1);
       expect(copied[0]).toStartWith("item01");
       expect(copied[0]).toEndWith("item03");
-      const frame = await waitForFrame(
-        setup,
-        (text) => text.includes("Copied selection to clipboard"),
-        "copied-selection notice",
-      );
+      const frame = setup.captureCharFrame();
+      expect(frame).not.toMatch(/Copied|Clipboard copy/);
       expect(frame).not.toContain("Esc Clear");
     } finally {
       await act(async () => setup.renderer.destroy());

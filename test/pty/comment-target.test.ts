@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   createPtyHarness,
   dragMouse,
+  hasClipboardWrite,
   lineIndexOf,
   moveMouse,
   rowCellBackgrounds,
@@ -328,10 +329,11 @@ describe("PTY comment target", () => {
 
       await dragMouse(session, 30, startRow, 30, startRow + 1);
 
-      // Either notice proves the release reached the clipboard; support varies by terminal.
-      const copied = await session.waitForText(
-        /Copied selection to clipboard|Clipboard copy unsupported/,
-        { timeout: 5_000 },
+      // Either signal proves the release reached the clipboard; support varies by terminal.
+      const copied = await harness.waitForSnapshot(
+        session,
+        (text) => hasClipboardWrite(session) || text.includes("Clipboard copy unsupported"),
+        5_000,
       );
       expect(copied).not.toContain("Esc Clear");
     } finally {

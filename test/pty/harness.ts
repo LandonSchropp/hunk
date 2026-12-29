@@ -204,6 +204,11 @@ export function lineIndexOf(text: string, needle: string) {
   return text.split("\n").findIndex((line) => line.includes(needle));
 }
 
+/** Report whether the session has written to the clipboard through OSC 52. */
+export function hasClipboardWrite(session: Pick<Session, "getRawOutput">) {
+  return session.getRawOutput().includes("\x1b]52;");
+}
+
 /** Match text rendered on the terminal row targeted by a raw mouse event. */
 function terminalRowIncludes(session: Session, row: number, needle: string) {
   const line = session.getTerminalData().lines[row];

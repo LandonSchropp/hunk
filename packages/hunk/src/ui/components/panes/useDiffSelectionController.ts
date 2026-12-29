@@ -181,7 +181,7 @@ export function useDiffSelectionController({
       }
 
       if (copied !== undefined) {
-        onCopyFeedback?.(copied ? "Copied selection to clipboard" : "Clipboard copy failed");
+        if (!copied) onCopyFeedback?.("Clipboard copy failed");
         return;
       }
       onCopyFeedback?.(

@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { createPtyHarness, dragMouse, lineIndexOf } from "./harness";
+import { createPtyHarness, dragMouse, hasClipboardWrite, lineIndexOf } from "./harness";
 
 const harness = createPtyHarness();
 
@@ -44,7 +44,8 @@ for (const input of ["mouse", "keyboard"] as const) {
       const copiedFrame = await harness.waitForSnapshot(
         session,
         (text) =>
-          !text.includes("c Comment") && /Copied selection|Clipboard copy unsupported/.test(text),
+          !text.includes("c Comment") &&
+          (hasClipboardWrite(session) || text.includes("Clipboard copy unsupported")),
         5_000,
       );
       expect(session.isDead).toBe(false);

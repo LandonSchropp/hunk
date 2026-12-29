@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   createPtyHarness,
   dragMouse,
+  hasClipboardWrite,
   lineIndexOf,
   measureKeyScroll,
   pressKeyRepeat,
@@ -148,7 +149,7 @@ describe("PTY current line", () => {
       );
       const clickedLens = clicked.split("Current line").at(-1) ?? "";
       expect(clickedLens).toContain("export const line05 = 5;");
-      expect(clicked).not.toContain("Copied selection to clipboard");
+      expect(hasClipboardWrite(session)).toBe(false);
 
       // The old-side cursor steps to the same row's new side before advancing to line 6.
       await session.press("down");
@@ -209,9 +210,7 @@ describe("PTY current line", () => {
       }
 
       session.writeRaw(`\x1b[<0;31;${endRow + 1}m`);
-      await harness.pressAndWaitForText(session, "y", /Copied selection to clipboard/, {
-        timeout: 5_000,
-      });
+      await harness.pressAndWaitForSnapshot(session, "y", () => hasClipboardWrite(session));
     } finally {
       session.close();
     }
